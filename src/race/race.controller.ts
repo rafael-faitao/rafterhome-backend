@@ -1,13 +1,18 @@
-import { Controller, Get, Param, Put } from '@nestjs/common';
+import { Controller, Get, Param, Post, Put } from '@nestjs/common';
 import { RaceService } from './race.service';
 
 @Controller('race')
 export class RaceController {
     constructor(private readonly raceService: RaceService) {}
     
-    @Put('/start')
+    @Post('start')
     startNewRace() {
         return this.raceService.startNewRace();
+    }
+
+    @Put('launch/:raceId/:droneId')
+    launchDrone(@Param('raceId') raceId: string, @Param('droneId') droneId: number) {
+        return this.raceService.launchDroneInRace(raceId, droneId);
     }
 
     @Get('/:id')

@@ -1,0 +1,12 @@
+import { Module } from '@nestjs/common';
+import { AppController } from './app.controller';
+import { AppService } from './app.service';
+import { RaceController } from './race/race.controller';
+import { RaceModule } from './race/race.module';
+
+@Module({
+  imports: [RaceModule],
+  controllers: [AppController],
+  providers: [AppService],
+})
+export class AppModule {}

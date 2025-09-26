@@ -6,20 +6,26 @@ import {
   MessageBody,
 } from '@nestjs/websockets';
 import { Server, Socket } from 'socket.io';
-import { Injectable } from '@nestjs/common';
-import { RaceService } from './race.service';
+import { Injectable, OnModuleInit } from '@nestjs/common';
 
 @WebSocketGateway({
-  cors: {
-    origin: '*',
-  },
+    path: '/race-server',
+    cors: {
+        origin: '*',
+    },
 })
 @Injectable()
-export class RaceGateway {
+export class RaceGateway implements OnModuleInit {
   @WebSocketServer()
   server: Server;
 
-  constructor(private raceService: RaceService) {}
+  onModuleInit() {
+    console.log('RaceGateway initialized');
+
+    this.server.on('connection', (socket: Socket) => {
+      console.log(`Client connected: ${socket.id}`);
+    });
+  }
 
   @SubscribeMessage('joinRace')
   handleJoinRace(
@@ -30,18 +36,10 @@ export class RaceGateway {
     return { event: 'joinedRace', data: { raceId: data.raceId } };
   }
 
-  @SubscribeMessage('leaveRace')
-  handleLeaveRace(
-    @ConnectedSocket() client: Socket,
-    @MessageBody() data: { raceId: string }
-  ) {
-    client.leave(`race-${data.raceId}`);
-    return { event: 'leftRace', data: { raceId: data.raceId } };
-  }
-
   // Method to broadcast race updates to all clients in a specific race room
   broadcastRaceUpdate(raceId: string, update: any) {
-    this.server.to(`race-${raceId}`).emit('raceUpdate', update);
+    console.log('update', update);
+    this.server.to(`race-${raceId}`).emit('drone_update', update);
   }
 
   // Method to broadcast to a specific race when it finishes

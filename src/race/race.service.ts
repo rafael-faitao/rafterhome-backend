@@ -7,26 +7,26 @@ import { DroneStatus } from './enums/DroneStatus.enum';
 @Injectable()
 export class RaceService {
     activeRaces: Race[] =[];
-    private raceGateway: RaceGateway;
 
-    constructor(raceGateway: RaceGateway) {
+    subscriptions: any[] = [];
+
+    constructor(private raceGateway: RaceGateway) {
         this.raceGateway = raceGateway;
     }
 
     startNewRace() {
         const newRace = new Race();
         newRace.id = this.activeRaces.length + 1 + '';
-        newRace.drones = [new Drone(), new Drone(), new Drone(), new Drone()];
+        newRace.drones = [new Drone(0), new Drone(1), new Drone(2), new Drone(3)];
         newRace.status = 'in_progress';
         this.activeRaces.push(newRace);
-        this.scheduleUpdates(newRace.drones);
-        return newRace.id;
-    }
+        console.log('RaceGateway initialized');
 
-    scheduleUpdates(drones: Drone[]) {
-        drones.forEach(drone => {
-
+        this.raceGateway.broadcastRaceUpdate(newRace.id, {
+            type: 'race_started',
+            race: newRace
         });
+        return newRace;
     }
 
      // Method to simulate race progress and broadcast updates
@@ -48,17 +48,31 @@ export class RaceService {
         return this.activeRaces.find(race => race.id === id);
     }
 
-    launchDroneInRace(raceId: string, droneId: string) {
+    launchDroneInRace(raceId: string, droneId: number) {
         const race = this.getRace(raceId);
         if (race) {
-            const drone = race.drones.find(d => d.id === droneId);
-            if (drone) {
-                drone.status = DroneStatus.IN_FLIGHT;
-                this.raceGateway.broadcastRaceUpdate(raceId, {
-                    type: 'drone_launched',
-                    drone
+            const drone = race.drones.find(d => d.id == droneId);
+            if (drone && drone?.status === DroneStatus.NOT_STARTED) {
+
+                drone.launch();
+                const droneSub = drone.onDroneUpdate$.subscribe((timeToComplete: number) => {
+                    this.raceGateway.broadcastRaceUpdate(raceId, {
+                        type: 'drone_update',
+                        droneId: drone.id,
+                        timeToComplete
+                    });
                 });
+
+                this.subscriptions.push({ raceId: race.id, droneSub });
             }
         }
+    }
+
+    endRace(raceId: string) {
+        this.subscriptions.filter(sub => sub.raceId === raceId).forEach(
+            sub => sub.droneSub.unsubscribe()
+        );
+
+        this.subscriptions = this.subscriptions.filter(sub => sub.raceId !== raceId);
     }
 }
