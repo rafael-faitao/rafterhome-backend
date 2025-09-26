@@ -5,8 +5,6 @@ import { concatMap, Subject, tap } from "rxjs";
 // Drone class with y and x coordinates
 export default class Drone {
     id: number;
-    name: string;
-    position: { x: number; y: number };
     status: DroneStatus;
     trajectory: number[];
     private currentStep: number = 0;
@@ -16,7 +14,6 @@ export default class Drone {
 
     constructor(id: number) {
         this.id = id;
-        this.position = { x: 0, y: 0 };
         this.status = DroneStatus.NOT_STARTED;
     }
 
@@ -55,11 +52,6 @@ export default class Drone {
             return new Promise(resolve => {
                     // Emit the update
                     this.onDroneUpdate$.next(duration);
-                    
-                    // Update position
-                    this.position.x += 10;
-                    
-                    console.log(`Step ${step}: ${duration}ms, Position: ${this.position.x}`);
                     
                     // Wait for step duration
                     setTimeout(() => resolve(null), Math.max(500, duration));

@@ -15,8 +15,8 @@ export class RaceController {
         return this.raceService.launchDroneInRace(raceId, droneId);
     }
 
-    @Get('/:id')
-    getRace(@Param('id') id: string) {
-        return this.raceService.getRace(id);
+     @Put('launchAll/:raceId')
+    launchAllDrones(@Param('raceId') raceId: string) {
+        return this.raceService.launchAllDrones(raceId);
     }
 }
